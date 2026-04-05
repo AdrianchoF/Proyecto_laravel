@@ -1,0 +1,9 @@
+.btn {
+    @apply font-bold py-2 px-4 rounded;
+  }
+.btn-blue {
+    @apply bg-blue-500 text-white hover:bg-blue-700;
+  }
+.card {
+    @apply bg-white px-6 py-4 shadow-lg rounded-lg;
+}
