@@ -49,13 +49,15 @@
             </div>
 
             <div class="max-w-md">
-                <flux:input type="file" name="image" label="Imagen del post" accept="image/*" />
-                @if($post->image_path)
-                    <div class="mt-2 text-sm text-gray-500">
+                <flux:input type="file" name="image" id="imageInput" label="Imagen del post" accept="image/*" />
+                <div id="imagePreviewContainer" class="mt-2 text-sm text-gray-500">
+                    @if($post->image_path)
                         <p>Imagen actual:</p>
-                        <img src="{{ asset('storage/' . $post->image_path) }}" alt="Imagen actual" class="mt-1 w-32 h-32 object-cover rounded-base shadow-sm">
-                    </div>
-                @endif
+                    @else
+                        <p>Vista previa:</p>
+                    @endif
+                    <img id="imagePreview" src="{{ $post->image_path ? asset('storage/' . $post->image_path) : '' }}" alt="Imagen" class="mt-1 w-32 h-32 object-cover rounded-base shadow-sm" @if(!$post->image_path) style="display: none;" @endif>
+                </div>
             </div>
 
             <div class="flex items-center gap-3 mt-4">
@@ -70,24 +72,86 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        const originalImageSrc = @json($post->image_path) ? '{{ asset("storage/" . $post->image_path) }}' : null;
+
+        function initSlugGenerator() {
             const titleInput = document.getElementById('title');
             const slugInput = document.getElementById('slug');
 
-            if (titleInput && slugInput) {
-                titleInput.addEventListener('input', function() {
-                    const title = this.value;
-                    const slug = title.toLowerCase()
-                        .normalize('NFD')
-                        .replace(/[\u0300-\u036f]/g, '') // Remove accents
-                        .replace(/[^a-z0-9\s-]/g, '')   // Remove non-alphanumeric
-                        .trim()
-                        .replace(/\s+/g, '-')           // Replace spaces with hyphens
-                        .replace(/-+/g, '-');           // Remove duplicate hyphens
-                    
-                    slugInput.value = slug;
-                });
+            if (!titleInput || !slugInput) {
+                return;
             }
+
+            titleInput.addEventListener('input', function() {
+                const title = this.value;
+                const slug = title.toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '') // Remove accents
+                    .replace(/[^a-z0-9\s-]/g, '')   // Remove non-alphanumeric
+                    .trim()
+                    .replace(/\s+/g, '-')           // Replace spaces with hyphens
+                    .replace(/-+/g, '-');           // Remove duplicate hyphens
+
+                slugInput.value = slug;
+            });
+        }
+
+        function initImagePreview() {
+            const fileInputs = document.querySelectorAll('input[type=file][name=image]');
+            fileInputs.forEach(function(input) {
+                input.addEventListener('click', function() {
+                    this.value = null;
+                });
+            });
+
+            document.addEventListener('change', function(event) {
+                const input = event.target;
+                if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || input.name !== 'image') {
+                    return;
+                }
+
+                const container = input.closest('.max-w-md');
+                const imagePreview = container?.querySelector('#imagePreview');
+                const imagePreviewContainer = container?.querySelector('#imagePreviewContainer');
+                if (!imagePreview) {
+                    return;
+                }
+
+                const file = input.files[0];
+                if (!file) {
+                    if (originalImageSrc) {
+                        imagePreview.src = originalImageSrc;
+                        imagePreview.style.display = 'block';
+                    } else if (imagePreviewContainer) {
+                        imagePreviewContainer.style.display = 'none';
+                    }
+                    return;
+                }
+
+                if (!file.type.startsWith('image/')) {
+                    console.warn('Archivo no es imagen:', file.type);
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    if (imagePreviewContainer) {
+                        imagePreviewContainer.style.display = 'block';
+                    }
+                    console.log('Preview actualizado correctamente');
+                };
+                reader.onerror = function() {
+                    console.error('Error al leer la imagen');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSlugGenerator();
+            initImagePreview();
         });
     </script>
 </x-layouts::app>

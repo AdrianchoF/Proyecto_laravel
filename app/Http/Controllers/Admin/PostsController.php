@@ -74,7 +74,7 @@ class PostsController extends Controller
 
         if ($request->hasFile("image")) {
             // Eliminar imagen anterior si existe
-            if ($post->image_path) {
+            if ($post->image_path && Storage::disk("public")->exists($post->image_path)) {
                 Storage::disk("public")->delete($post->image_path);
             }
             $data["image_path"] = $request->file("image")->store("posts", "public");
@@ -90,6 +90,11 @@ class PostsController extends Controller
      */
     public function destroy(Posts $post)
     {
+        // Eliminar imagen si existe
+        if ($post->image_path && Storage::disk("public")->exists($post->image_path)) {
+            Storage::disk("public")->delete($post->image_path);
+        }
+
         $post->delete();
 
         return redirect()->route("admin.posts.index")->with("success", "Post eliminado exitosamente");
